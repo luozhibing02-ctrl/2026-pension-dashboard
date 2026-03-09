@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2026两会 · 农民养老金数据看板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #1a1410;
+    --cream: #FAF6F0;
+    --warm: #F5EDE3;
+    --red: #C53D43;
+    --red-light: #E8D5D0;
+    --gold: #C4985A;
+    --gold-light: #F0E6D3;
+    --brown: #5C4033;
+    --gray: #8C7E72;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--cream); }
+
+  .dashboard {
+    background: var(--cream);
+    min-height: 100vh;
+    font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+    color: var(--ink);
+    overflow-x: hidden;
+    position: relative;
+  }
+  .dashboard::before {
+    content: '';
+    position: fixed; inset: 0; opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+  .dashboard > * { position: relative; z-index: 1; }
+
+  .hero {
+    padding: 60px 48px 48px;
+    background: linear-gradient(170deg, #2B1810 0%, #3D2218 40%, #4A2A1C 100%);
+    color: var(--cream); position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ''; position: absolute; top: -50%; right: -20%;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(196,152,90,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label {
+    font-family: 'ZCOOL QingKe HuangYou', cursive;
+    font-size: 13px; letter-spacing: 6px; color: var(--gold); margin-bottom: 16px;
+    opacity: 0; animation: fadeUp 0.8s ease forwards 0.2s;
+  }
+  .hero-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: clamp(32px, 5vw, 56px); font-weight: 900;
+    line-height: 1.2; margin-bottom: 20px;
+    opacity: 0; animation: fadeUp 0.8s ease forwards 0.4s;
+  }
+  .hero-title .accent { color: var(--gold); }
+  .hero-subtitle {
+    font-size: 16px; line-height: 1.8; color: rgba(250,246,240,0.65);
+    max-width: 680px; opacity: 0; animation: fadeUp 0.8s ease forwards 0.6s;
+  }
+  .hero-stats {
+    display: flex; gap: 48px; margin-top: 40px; padding-top: 32px;
+    border-top: 1px solid rgba(196,152,90,0.2);
+    opacity: 0; animation: fadeUp 0.8s ease forwards 0.8s;
+  }
+  .hero-stat-value {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 36px; font-weight: 900; color: var(--gold);
+  }
+  .hero-stat-value .unit { font-size: 16px; font-weight: 400; margin-left: 4px; opacity: 0.7; }
+  .hero-stat-label { font-size: 13px; color: rgba(250,246,240,0.5); margin-top: 4px; }
+  .hero-stat-note { font-size: 11px; color: rgba(250,246,240,0.3); margin-top: 6px; line-height: 1.5; max-width: 180px; }
+
+  .section { padding: 56px 48px; }
+  .section-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 36px; }
+  .section-num {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 48px; font-weight: 900; color: var(--red); opacity: 0.15; line-height: 1;
+  }
+  .section-title { font-family: 'Noto Serif SC', serif; font-size: 24px; font-weight: 700; }
+  .section-line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold) 0%, transparent 100%); margin-left: 8px; }
+
+  .tab-nav {
+    display: flex; gap: 4px; padding: 4px;
+    background: rgba(92,64,51,0.06); border-radius: 12px;
+    width: fit-content; margin-bottom: 32px;
+  }
+  .tab-btn {
+    padding: 10px 20px; border: none; background: transparent;
+    border-radius: 10px; font-size: 14px; font-weight: 600;
+    color: var(--gray); cursor: pointer; transition: all 0.3s ease; font-family: inherit;
+  }
+  .tab-btn.active { background: white; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+
+  .bar-row {
+    display: grid; grid-template-columns: 120px 1fr 80px;
+    align-items: center; gap: 20px; padding: 18px 0;
+    border-bottom: 1px solid rgba(92,64,51,0.08);
+    cursor: pointer; transition: background 0.3s ease;
+  }
+  .bar-row:hover { background: rgba(196,152,90,0.06); }
+  .bar-row.active { background: rgba(196,152,90,0.1); }
+  .bar-name { font-weight: 700; font-size: 15px; }
+  .bar-tag {
+    display: inline-block; font-size: 10px; font-weight: 400;
+    padding: 2px 8px; border-radius: 20px;
+    background: var(--red-light); color: var(--red);
+    margin-left: 8px; vertical-align: middle;
+  }
+  .bar-track { height: 36px; background: rgba(92,64,51,0.04); border-radius: 4px; overflow: hidden; position: relative; }
+  .bar-fill {
+    height: 100%; border-radius: 4px; width: 0%;
+    transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1); position: relative;
+  }
+  .bar-fill::after {
+    content: ''; position: absolute; right: 0; top: 0; bottom: 0;
+    width: 3px; background: rgba(255,255,255,0.4);
+  }
+  .bar-amount {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 20px; font-weight: 900; text-align: right;
+  }
+  .bar-amount .yuan { font-size: 12px; font-weight: 400; color: var(--gray); }
+
+  .detail-panel {
+    margin-top: 24px; padding: 32px; background: white;
+    border-radius: 12px; border: 1px solid rgba(196,152,90,0.15);
+    box-shadow: 0 8px 32px rgba(92,64,51,0.06);
+    animation: slideIn 0.4s ease; display: none;
+  }
+  .detail-panel.show { display: block; }
+  .detail-panel-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .detail-avatar {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Noto Serif SC', serif; font-size: 22px;
+    font-weight: 900; color: white; flex-shrink: 0;
+  }
+  .detail-name { font-family: 'Noto Serif SC', serif; font-size: 20px; font-weight: 700; }
+  .detail-role { font-size: 13px; color: var(--gray); margin-top: 2px; }
+  .detail-quote {
+    font-family: 'Noto Serif SC', serif; font-size: 18px; line-height: 1.8;
+    color: var(--brown); padding: 20px 24px 20px 36px; background: var(--warm);
+    border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0;
+    margin-bottom: 16px; position: relative;
+  }
+  .detail-quote::before {
+    content: '\201C'; font-family: 'Noto Serif SC', serif;
+    font-size: 64px; color: var(--gold); opacity: 0.2;
+    position: absolute; top: -8px; left: 10px; line-height: 1;
+  }
+  .detail-body { font-size: 14px; line-height: 1.9; color: var(--gray); }
+
+  .experts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  .expert-card {
+    padding: 28px; background: white; border-radius: 12px;
+    border: 1px solid rgba(92,64,51,0.08);
+    transition: all 0.4s ease; position: relative; overflow: hidden;
+  }
+  .expert-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px; background: var(--gold);
+    transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease;
+  }
+  .expert-card:hover::before { transform: scaleX(1); }
+  .expert-card:hover { box-shadow: 0 12px 36px rgba(92,64,51,0.1); transform: translateY(-4px); }
+  .expert-tag {
+    display: inline-block; font-size: 11px; padding: 3px 10px;
+    border-radius: 20px; background: var(--gold-light); color: var(--gold);
+    font-weight: 700; margin-bottom: 16px;
+  }
+  .expert-name { font-family: 'Noto Serif SC', serif; font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .expert-role { font-size: 12px; color: var(--gray); margin-bottom: 16px; }
+  .expert-quote {
+    font-size: 14px; line-height: 1.8; color: var(--brown);
+    padding-left: 16px; border-left: 2px solid var(--gold-light);
+  }
+
+  .history-section { background: linear-gradient(170deg, #2B1810 0%, #3D2218 100%); color: var(--cream); }
+  .history-section .section-num { color: var(--gold); opacity: 0.2; }
+  .history-section .section-title { color: var(--cream); }
+  .history-section .section-line { background: linear-gradient(90deg, rgba(196,152,90,0.3) 0%, transparent 100%); }
+  .history-chart-wrap {
+    background: rgba(250,246,240,0.04); border-radius: 16px;
+    padding: 32px 24px; border: 1px solid rgba(196,152,90,0.1);
+    position: relative;
+  }
+  .chart-svg { width: 100%; height: auto; display: block; }
+  .chart-dot { cursor: pointer; }
+  .chart-tooltip {
+    position: absolute; background: #2B1810; padding: 10px 14px;
+    border-radius: 8px; border: 1px solid rgba(196,152,90,0.3);
+    pointer-events: none; opacity: 0; transition: opacity 0.2s;
+    font-size: 12px; color: rgba(250,246,240,0.5); z-index: 10;
+    white-space: nowrap;
+  }
+  .chart-tooltip.show { opacity: 1; }
+  .chart-tooltip .tt-val {
+    font-family: 'Noto Serif SC', serif; font-size: 20px;
+    font-weight: 900; color: #C4985A;
+  }
+  .chart-tooltip .tt-unit { font-size: 11px; font-weight: 400; opacity: 0.6; }
+  .history-note {
+    font-size: 13px; color: rgba(250,246,240,0.4);
+    margin-top: 20px; text-align: center; line-height: 1.6;
+  }
+
+  .funding-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .funding-card {
+    padding: 24px; border-radius: 12px; background: white;
+    border: 1px solid rgba(92,64,51,0.08); transition: all 0.3s ease;
+  }
+  .funding-card:hover { border-color: var(--gold); box-shadow: 0 6px 24px rgba(196,152,90,0.1); }
+  .funding-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 14px;
+  }
+  .funding-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .funding-desc { font-size: 13px; line-height: 1.7; color: var(--gray); }
+  .funding-who { font-size: 11px; color: var(--gold); margin-top: 10px; font-weight: 700; }
+
+  /* ── AI Banner ── */
+  .ai-banner {
+    background: var(--red); color: white; text-align: center;
+    padding: 10px 24px; font-size: 13px; font-weight: 700;
+    letter-spacing: 1px; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(197,61,67,0.3);
+  }
+  .ai-banner span { opacity: 0.7; font-weight: 400; margin-left: 8px; }
+
+  /* ── Source Link ── */
+  .source-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; color: var(--gold); text-decoration: none;
+    border-bottom: 1px dashed rgba(196,152,90,0.4);
+    transition: all 0.2s; margin-top: 10px;
+  }
+  .source-link:hover { color: var(--red); border-color: var(--red); }
+  .source-link svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .detail-source { margin-top: 12px; }
+
+  .consensus { padding: 48px; text-align: center; background: var(--warm); }
+  .consensus-title { font-family: 'Noto Serif SC', serif; font-size: 28px; font-weight: 900; margin-bottom: 12px; }
+  .consensus-sub { font-size: 15px; color: var(--gray); max-width: 600px; margin: 0 auto 32px; line-height: 1.8; }
+  .consensus-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+  .consensus-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; background: white; border-radius: 100px;
+    font-size: 13px; font-weight: 700; color: var(--brown);
+    border: 1px solid rgba(92,64,51,0.1); transition: all 0.3s ease;
+  }
+  .consensus-chip:hover { border-color: var(--gold); box-shadow: 0 4px 16px rgba(196,152,90,0.15); }
+  .chip-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .footer {
+    padding: 40px 48px; text-align: center; font-size: 12px;
+    color: var(--gray); border-top: 1px solid rgba(92,64,51,0.08); line-height: 1.8;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .reveal {
+    opacity: 0; transform: translateY(24px);
+    transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    .hero { padding: 40px 24px; }
+    .section { padding: 40px 24px; }
+    .hero-stats { flex-wrap: wrap; gap: 24px; }
+    .bar-row { grid-template-columns: 80px 1fr 60px; gap: 12px; }
+    .bar-name { font-size: 13px; }
+    .bar-amount { font-size: 16px; }
+    .experts-grid { grid-template-columns: 1fr; }
+    .consensus { padding: 40px 24px; }
+    .footer { padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="dashboard">
+
+  <div class="ai-banner">本页面内容全部由 AI 自动生成<span>信息仅供参考，请以官方原文为准</span></div>
+
+  <header class="hero">
+    <div class="hero-label">2026 全国两会 · 民生议题追踪</div>
+    <h1 class="hero-title">农民<span class="accent">养老金</span>，<br>涨多少？钱从哪来？</h1>
+    <p class="hero-subtitle">2026年政府工作报告提出城乡居民基础养老金月最低标准再提高20元至163元，但多位代表委员认为这一步迈得太小。从300元到1000元，各方建言方案力度不一，"提高农民养老金"已成为本届两会最具共识性的民生议题。</p>
+    <div class="hero-stats">
+      <div><div class="hero-stat-value">163<span class="unit">元/月</span></div><div class="hero-stat-label">2026年最低标准</div></div>
+      <div><div class="hero-stat-value">1.8<span class="unit">亿+</span></div><div class="hero-stat-label">惠及城乡老年人</div><div class="hero-stat-note">口径：城乡居民养老保险待遇领取人数，含城镇非就业居民与农村居民，其中农民占比超七成</div></div>
+      <div><div class="hero-stat-value">1.3<span class="unit">亿+</span></div><div class="hero-stat-label">农村老年人口</div><div class="hero-stat-note">口径：农村60岁及以上常住人口（七普数据为1.21亿，按趋势外推至约1.3亿）</div></div>
+      <div><div class="hero-stat-value">9<span class="unit">位</span></div><div class="hero-stat-label">代表委员/名人发声</div></div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="reveal section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">各方建言方案对比</span>
+      <span class="section-line"></span>
+    </div>
+    <div class="reveal" style="transition-delay:100ms">
+      <div class="tab-nav" id="tabNav">
+        <button class="tab-btn active" data-tab="all">全部</button>
+        <button class="tab-btn" data-tab="official">官方</button>
+        <button class="tab-btn" data-tab="npc">人大代表</button>
+        <button class="tab-btn" data-tab="cppcc">政协委员</button>
+      </div>
+    </div>
+    <div id="barsContainer"></div>
+    <div class="detail-panel" id="detailPanel">
+      <div class="detail-panel-header">
+        <div class="detail-avatar" id="detailAvatar"></div>
+        <div>
+          <div class="detail-name" id="detailName"></div>
+          <div class="detail-role" id="detailRole"></div>
+        </div>
+      </div>
+      <div class="detail-quote" id="detailQuote"></div>
+      <div class="detail-body" id="detailBody"></div>
+      <div class="detail-source" id="detailSource"></div>
+    </div>
+  </section>
+
+  <section class="section" style="background:white">
+    <div class="reveal section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">学者与公众人物声音</span>
+      <span class="section-line"></span>
+    </div>
+    <div class="experts-grid" id="expertsGrid"></div>
+  </section>
+
+  <section class="section history-section">
+    <div class="reveal section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">基础养老金演变历程</span>
+      <span class="section-line"></span>
+    </div>
+    <div class="reveal history-chart-wrap" style="transition-delay:200ms">
+      <div class="chart-tooltip" id="chartTooltip">
+        <div id="ttYear"></div>
+        <div><span class="tt-val" id="ttVal"></span><span class="tt-unit"> 元/月</span></div>
+      </div>
+      <svg class="chart-svg" viewBox="0 0 800 300" id="chartSvg"></svg>
+      <div class="history-note">
+        2009年新农保制度建立时，基础养老金仅55元/月。17年间增长至163元，年均增幅约6.5元。<br>
+        其中2024-2026年连续三年加速上调，三年累计增长60元，超过此前十年总增幅。
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="reveal section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">钱从哪来？——资金来源方案</span>
+      <span class="section-line"></span>
+    </div>
+    <div class="funding-grid" id="fundingGrid"></div>
+  </section>
+
+  <section class="consensus">
+    <div class="reveal">
+      <div class="consensus-title">共识与分歧</div>
+      <div class="consensus-sub">"提高农民养老金"方向上高度一致，分歧在于步伐大小与资金路径。也有评论提醒应兼顾"尽力"与"量力"，确保财政可持续。</div>
+      <div class="consensus-chips">
+        <span class="consensus-chip"><span class="chip-dot" style="background:#4CAF50"></span>方向共识：必须大幅提升</span>
+        <span class="consensus-chip"><span class="chip-dot" style="background:#FF9800"></span>金额分歧：300—1000元</span>
+        <span class="consensus-chip"><span class="chip-dot" style="background:#2196F3"></span>节奏争议：快步走 vs 稳步走</span>
+        <span class="consensus-chip"><span class="chip-dot" style="background:#9C27B0"></span>资金路径：财政 / 国资 / 退税 / 专项税</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    信息来源：新华社、财新网、《财经》杂志、新浪财经、第一财经、联合早报、观察者网等两会期间公开报道<br>
+    梳理截至2026年3月9日 · 本页面内容全部由 AI 自动生成，仅供参考
+  </footer>
+</div>
+
+<script>
+(function() {
+  // ─── Data ───────────────────────────────────────────
+  var proposals = [
+    { id:1, name:"政府工作报告", role:"国务院", amount:163, year:"2026", tag:"官方定调", color:"#C53D43", quote:"城乡居民基础养老金月最低标准再提高20元", detail:"由2025年的143元上调至163元，惠及1.8亿多城乡老年人。连续三年上调。", type:"official", sourceText:"新华社", sourceUrl:"https://www.news.cn/politics/20260305/122a266afad74366a2cfcadbb3b4eeb4/c.html" },
+    { id:2, name:"卢庆国", role:"全国人大代表·晨光生物董事长", amount:300, year:"2026短期", tag:"三步走", color:"#E8A87C", quote:"当前农村老年人口超1.3亿，养老金远低于城镇居民", detail:"三步走路线图：2026年→300元，2030年→500元，2035年→800元，逐步缩小城乡差距。", type:"npc", sourceText:"中国老龄协会", sourceUrl:"https://www.cncaprc.gov.cn/xwllxw/770712.jhtml" },
+    { id:3, name:"雷茂端", role:"全国人大代表·山西迎波米槐公司总经理", amount:500, year:"三年内", tag:"聚焦高龄", color:"#D4A259", quote:"70岁以上农民是最需要优先保障的群体", detail:"聚焦70岁以上农民群体，建议用三年时间分步将其基础养老金提高至每月500元。", type:"npc", sourceText:"中国新闻网", sourceUrl:"https://www.chinanews.com.cn/gn/shipin/2026/03-04/news1047837.shtml" },
+    { id:4, name:"张翼", role:"全国人大代表·中国社科院学部委员", amount:550, year:"2035", tag:"倍增计划", color:"#B8860B", quote:"农民会把养老金用于消费，有助于释放消费潜力", detail:"提出\u201C农民养老金倍增计划\u201D，目标2035年达到人均500\u2011600元/月，侧重经济拉动效应。", type:"npc", sourceText:"第一财经", sourceUrl:"https://www.yicai.com/brief/103071390.html" },
+    { id:5, name:"张学武", role:"全国人大代表·盐津铺子董事长", amount:1000, year:"2030", tag:"还账论", color:"#8B4513", quote:"这是还账，不是福利", detail:"五年内提至1000元。资金来源：国资收益偿还+烟草/互联网专项税。2026\u20112027年先统一提至400元。", type:"npc", sourceText:"中国青年网", sourceUrl:"https://user.youth.cn/article/abk?timestamp=1772663324&signature=YkaKegwbDWpmrO2q3jZ2nemJwh33LYGqZXMRLNBAyz7dG8lxE0&is_history=1" },
+    { id:6, name:"洪明基", role:"全国政协委员·合兴集团董事长", amount:1000, year:"十五五", tag:"历史补偿", color:"#6B3A2A", quote:"让交过公粮、修过水库的老一辈农民有尊严地养老", detail:"呼吁\u201C十五五\u201D期间从约200元提至1000元，强调回报农民历史贡献。", type:"cppcc", sourceText:"新浪新闻", sourceUrl:"https://www.sina.cn/news/detail/5273025044022558.html" },
+  ];
+
+  var experts = [
+    { name:"郑功成", role:"全国人大代表·人大教授", quote:"对高龄农民提升\u201C宜快不宜慢\u201D，应视为对历史贡献的补偿", tag:"制度派", sourceText:"新浪财经", sourceUrl:"https://finance.sina.com.cn/roll/2026-03-05/doc-inhpxwvh3115770.shtml" },
+    { name:"郭庆莉", role:"全国人大代表", quote:"70岁以上的老人真的干不动活了，需要更多支持", tag:"民生派", sourceText:"观察者网", sourceUrl:"https://www.guancha.cn/politics/2026_03_07_809090.shtml" },
+    { name:"张中祥", role:"天津大学马寅初经济学院院长", quote:"出口退税总额达2万亿，一半转向农村养老即可翻番", tag:"资金派", sourceText:"虎嗅网", sourceUrl:"https://www.huxiu.com/article/4839381.html" },
+    { name:"白岩松", role:"央视评论员", quote:"提高养老金本质是为子女减负赋能，一举两得", tag:"舆论派", sourceText:"腾讯新闻", sourceUrl:"https://news.qq.com/rain/a/20260306V05KPR00" },
+  ];
+
+  var historyData = [
+    { year:"2009", amount:55 },
+    { year:"2014", amount:70 },
+    { year:"2018", amount:88 },
+    { year:"2020", amount:93 },
+    { year:"2022", amount:98 },
+    { year:"2024", amount:103 },
+    { year:"2025", amount:143 },
+    { year:"2026", amount:163 },
+  ];
+
+  var fundingSources = [
+    { icon:"\uD83C\uDFDB\uFE0F", bg:"#FEF3E2", title:"中央财政转移支付", desc:"加大中央财政对城乡居民养老的转移支付力度，中央承担80%增量。", who:"张学武 提议", sourceUrl:"https://user.youth.cn/article/abk?timestamp=1772663324&signature=YkaKegwbDWpmrO2q3jZ2nemJwh33LYGqZXMRLNBAyz7dG8lxE0&is_history=1" },
+    { icon:"\uD83C\uDFED", bg:"#E8F4E8", title:"国有资本收益划拨", desc:"将国企分红和国资经营收益注入农村养老基金，\u201C用国资收益合理偿还农民历史贡献\u201D。", who:"张学武 提议", sourceUrl:"https://www.163.com/dy/article/KNEAFAG605565VL4.html" },
+    { icon:"\uD83D\uDCE6", bg:"#E8EAF6", title:"出口退税转向补贴", desc:"取消或减少部分产品出口退税，将2万亿退税款的一半定向补贴农村养老，实现翻番增长。", who:"张中祥 提议", sourceUrl:"https://www.huxiu.com/article/4839381.html" },
+    { icon:"\uD83D\uDEAC", bg:"#FCE4EC", title:"烟草/互联网专项税", desc:"对烟草、互联网等高利润行业征收专项税，定向注入农村养老保障基金。", who:"张学武 提议", sourceUrl:"https://finance.ifeng.com/c/8rDmwarzxL7" },
+  ];
+
+  // ─── Scroll Reveal ──────────────────────────────────
+  var revealObs = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+
+  function observeAll() {
+    document.querySelectorAll('.reveal').forEach(function(el) { revealObs.observe(el); });
+  }
+
+  // ─── Bars ───────────────────────────────────────────
+  var currentTab = 'all';
+  var selectedId = null;
+  var barsAnimated = false;
+
+  function renderBars() {
+    var container = document.getElementById('barsContainer');
+    var filtered = currentTab === 'all' ? proposals
+      : proposals.filter(function(p) { return p.type === currentTab; });
+
+    var html = '';
+    filtered.forEach(function(p, i) {
+      html += '<div class="reveal bar-row' + (selectedId === p.id ? ' active' : '') + '" data-id="' + p.id + '" style="transition-delay:' + (150 + i * 80) + 'ms">';
+      html += '<div class="bar-name">' + p.name + '<span class="bar-tag">' + p.tag + '</span></div>';
+      html += '<div class="bar-track"><div class="bar-fill" data-width="' + ((p.amount / 1000) * 100) + '" style="background:linear-gradient(90deg, ' + p.color + '22 0%, ' + p.color + ' 100%); transition-delay:' + (i * 100) + 'ms"></div></div>';
+      html += '<div class="bar-amount">' + p.amount + '<span class="yuan"> \u5143</span></div>';
+      html += '</div>';
+    });
+    container.innerHTML = html;
+
+    container.querySelectorAll('.bar-row').forEach(function(row) {
+      row.addEventListener('click', function() {
+        var id = parseInt(row.getAttribute('data-id'));
+        selectedId = selectedId === id ? null : id;
+        renderBars();
+        showDetail();
+      });
+    });
+
+    observeAll();
+
+    if (barsAnimated) {
+      requestAnimationFrame(function() {
+        container.querySelectorAll('.bar-fill').forEach(function(el) {
+          el.style.width = el.getAttribute('data-width') + '%';
+        });
+      });
+    }
+  }
+
+  var barsObs = new IntersectionObserver(function(entries) {
+    if (entries[0].isIntersecting && !barsAnimated) {
+      barsAnimated = true;
+      document.querySelectorAll('.bar-fill').forEach(function(el) {
+        el.style.width = el.getAttribute('data-width') + '%';
+      });
+    }
+  }, { threshold: 0.15 });
+
+  function showDetail() {
+    var panel = document.getElementById('detailPanel');
+    if (selectedId === null) { panel.classList.remove('show'); return; }
+    var p = proposals.find(function(x) { return x.id === selectedId; });
+    if (!p) { panel.classList.remove('show'); return; }
+    document.getElementById('detailAvatar').style.background = p.color;
+    document.getElementById('detailAvatar').textContent = p.name.slice(-1);
+    document.getElementById('detailName').textContent = p.name;
+    document.getElementById('detailRole').textContent = p.role + ' \u00B7 \u76EE\u6807\u65F6\u9650\uFF1A' + p.year;
+    document.getElementById('detailQuote').textContent = p.quote;
+    document.getElementById('detailBody').textContent = p.detail;
+    document.getElementById('detailSource').innerHTML = p.sourceUrl ? '<a class="source-link" href="' + p.sourceUrl + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>\u67E5\u770B\u539F\u6587\uFF1A' + p.sourceText + '</a>' : '';
+    panel.classList.add('show');
+  }
+
+  // ─── Tabs ─────────────────────────────────────────
+  document.getElementById('tabNav').addEventListener('click', function(e) {
+    if (!e.target.classList.contains('tab-btn')) return;
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    e.target.classList.add('active');
+    currentTab = e.target.getAttribute('data-tab');
+    selectedId = null;
+    showDetail();
+    renderBars();
+  });
+
+  // ─── Experts ──────────────────────────────────────
+  function renderExperts() {
+    var grid = document.getElementById('expertsGrid');
+    var html = '';
+    experts.forEach(function(e, i) {
+      html += '<div class="reveal" style="transition-delay:' + (i * 120) + 'ms">';
+      html += '<div class="expert-card">';
+      html += '<div class="expert-tag">' + e.tag + '</div>';
+      html += '<div class="expert-name">' + e.name + '</div>';
+      html += '<div class="expert-role">' + e.role + '</div>';
+      html += '<div class="expert-quote">\u201C' + e.quote + '\u201D</div>';
+      html += '<a class="source-link" href="' + e.sourceUrl + '" target="_blank" rel="noopener" style="margin-top:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>\u67E5\u770B\u539F\u6587\uFF1A' + e.sourceText + '</a>';
+      html += '</div></div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  // ─── SVG Chart ────────────────────────────────────
+  function renderChart() {
+    var svg = document.getElementById('chartSvg');
+    var W = 800, H = 300;
+    var pad = { top: 30, right: 30, bottom: 40, left: 50 };
+    var cw = W - pad.left - pad.right;
+    var ch = H - pad.top - pad.bottom;
+    var maxY = 200;
+
+    var pts = historyData.map(function(d, i) {
+      return {
+        x: pad.left + (i / (historyData.length - 1)) * cw,
+        y: pad.top + ch - (d.amount / maxY) * ch,
+        year: d.year, amount: d.amount
+      };
+    });
+
+    var s = '';
+    // grid
+    for (var v = 0; v <= maxY; v += 50) {
+      var yy = pad.top + ch - (v / maxY) * ch;
+      s += '<text x="' + (pad.left - 10) + '" y="' + (yy + 4) + '" text-anchor="end" fill="rgba(250,246,240,0.25)" font-size="11">' + v + '\u5143</text>';
+      s += '<line x1="' + pad.left + '" y1="' + yy + '" x2="' + (W - pad.right) + '" y2="' + yy + '" stroke="rgba(250,246,240,0.06)" />';
+    }
+    // x labels
+    pts.forEach(function(p) {
+      s += '<text x="' + p.x + '" y="' + (H - 8) + '" text-anchor="middle" fill="rgba(250,246,240,0.4)" font-size="12">' + p.year + '</text>';
+    });
+    // gradient
+    s += '<defs><linearGradient id="aGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C4985A" stop-opacity="0.35"/><stop offset="100%" stop-color="#C4985A" stop-opacity="0.02"/></linearGradient></defs>';
+    // paths
+    var linePath = pts.map(function(p, i) { return (i === 0 ? 'M' : 'L') + p.x + ',' + p.y; }).join(' ');
+    var areaPath = linePath + ' L' + pts[pts.length-1].x + ',' + (pad.top + ch) + ' L' + pts[0].x + ',' + (pad.top + ch) + ' Z';
+    s += '<path d="' + areaPath + '" fill="url(#aGrad)" />';
+    s += '<path d="' + linePath + '" fill="none" stroke="#C4985A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />';
+    // dots
+    pts.forEach(function(p) {
+      s += '<circle class="chart-dot" cx="' + p.x + '" cy="' + p.y + '" r="5" fill="#C4985A" stroke="#2B1810" stroke-width="2" data-year="' + p.year + '" data-amount="' + p.amount + '" />';
+    });
+    svg.innerHTML = s;
+
+    // tooltip
+    var tooltip = document.getElementById('chartTooltip');
+    svg.querySelectorAll('.chart-dot').forEach(function(dot) {
+      dot.addEventListener('mouseenter', function() {
+        var rect = svg.getBoundingClientRect();
+        var cx = parseFloat(dot.getAttribute('cx'));
+        var cy = parseFloat(dot.getAttribute('cy'));
+        var sx = rect.width / 800;
+        var sy = rect.height / 300;
+        tooltip.style.left = (cx * sx - 40) + 'px';
+        tooltip.style.top = (cy * sy - 65) + 'px';
+        document.getElementById('ttYear').textContent = dot.getAttribute('data-year') + '\u5E74';
+        document.getElementById('ttVal').textContent = dot.getAttribute('data-amount');
+        tooltip.classList.add('show');
+        dot.setAttribute('r', '8');
+      });
+      dot.addEventListener('mouseleave', function() {
+        tooltip.classList.remove('show');
+        dot.setAttribute('r', '5');
+      });
+    });
+  }
+
+  // ─── Funding ──────────────────────────────────────
+  function renderFunding() {
+    var grid = document.getElementById('fundingGrid');
+    var html = '';
+    fundingSources.forEach(function(f, i) {
+      html += '<div class="reveal" style="transition-delay:' + (i * 100) + 'ms">';
+      html += '<div class="funding-card">';
+      html += '<div class="funding-icon" style="background:' + f.bg + '">' + f.icon + '</div>';
+      html += '<div class="funding-title">' + f.title + '</div>';
+      html += '<div class="funding-desc">' + f.desc + '</div>';
+      html += '<div class="funding-who">\u2014 ' + f.who + '</div>';
+      html += '<a class="source-link" href="' + f.sourceUrl + '" target="_blank" rel="noopener" style="margin-top:10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>\u94FE\u63A5</a>';
+      html += '</div></div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  // ─── Init ─────────────────────────────────────────
+  renderBars();
+  renderExperts();
+  renderChart();
+  renderFunding();
+  observeAll();
+  setTimeout(function() {
+    var bc = document.getElementById('barsContainer');
+    if (bc) barsObs.observe(bc);
+  }, 100);
+})();
+</script>
+</body>
+</html>
